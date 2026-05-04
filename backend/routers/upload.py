@@ -1,42 +1,54 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
-from services.text_extractor import extract_text_from_pdf
+from fastapi import APIRouter, UploadFile, File
+import fitz
 from services.llm_service import evaluate_document_with_ai
 from services.detection import analyze_text_authenticity
+from services.metrics import calculate_dynamic_trust_score, get_readability_and_tone
 from services.verifier import verify_document_claims
-from utils.config import get_max_file_size_mb
 
 router = APIRouter()
 
-MAX_FILE_SIZE_MB = get_max_file_size_mb()
-MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024
-
+# This is now accessible via POST /api/upload
 @router.post("/api/upload")
-async def upload_document(file: UploadFile = File(...)):
-    if not file.filename or not file.filename.lower().endswith('.pdf'):
-        raise HTTPException(status_code=400, detail="Only PDF files are supported currently.")
-    
-    # 1. Check File Size (Backend Validation)
-    if file.size is not None and file.size > MAX_FILE_SIZE:
-        raise HTTPException(status_code=413, detail=f"File is too large. Please upload a PDF under {MAX_FILE_SIZE_MB}MB.")
-    
+async def evaluate_document(file: UploadFile = File(...)):
     try:
-        contents = await file.read()
-        if len(contents) > MAX_FILE_SIZE:
-            raise HTTPException(status_code=413, detail=f"File is too large. Please upload a PDF under {MAX_FILE_SIZE_MB}MB.")
+        file_bytes = await file.read()
+        doc = fitz.open(stream=file_bytes, filetype="pdf")
+        text = "".join([page.get_text() for page in doc])
+        
+        if not text.strip():
+            return {"status": "error", "message": "Empty PDF"}
 
-        extracted_text = extract_text_from_pdf(contents)
+        # 1. Core LLM Extraction
+        analysis = evaluate_document_with_ai(text)
         
-        # Run Services
-        ai_results = evaluate_document_with_ai(extracted_text)
-        authenticity_results = analyze_text_authenticity(extracted_text)
-        fact_check_results = verify_document_claims(extracted_text) 
+        # 2. AI & Plagiarism
+        auth = analyze_text_authenticity(text)
         
+        # 3. Readability Metrics
+        read = get_readability_and_tone(text)
+        
+        # 4. Verifier
+        verification_results = verify_document_claims(text)
+        
+        # 5. Dynamic Rubric
+        trust_metrics = {
+            "originality": (100 - auth.get('plagiarism_percent', 0)) / 10.0,
+            "authorship": (100 - auth.get('ai_probability_percent', 0)) / 10.0,
+            "perplexity": min(auth.get('perplexity', 0) / 10.0, 10.0) if auth.get('perplexity') else 5.0,
+            "fact_accuracy": 9.0 if len(verification_results) > 0 else 5.0,
+            "structural_flow": min(read.get('reading_ease', 50) / 10.0, 10.0),
+            "citation_density": 8.0 
+        }
+        
+        rubric = calculate_dynamic_trust_score(trust_metrics)
+        
+        # Restructure the response to match frontend expectations
         return {
-            "filename": file.filename,
-            "status": "success",
-            "evaluation": ai_results,
-            "authenticity": authenticity_results,
-            "verification": fact_check_results
+            "evaluation": analysis,
+            "authenticity": auth,
+            "verification": verification_results,
+            "rubric": rubric,
+            "readability": read,
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Processing error: {str(e)}")
+        return {"status": "error", "message": str(e)}

@@ -5,6 +5,12 @@ const AssessmentChart = ({ visualMetrics = [] }) => {
     return null;
   }
 
+  // Filter out invalid/zero metrics so charts vary report-to-report
+  const filtered = visualMetrics.filter(
+    (m) => m && (Number(m.value) || 0) > 0 && String(m.label || "").trim()
+  );
+  if (filtered.length === 0) return null;
+
   const width = 700;
   const barHeight = 24;
   const gap = 16;
@@ -12,7 +18,7 @@ const AssessmentChart = ({ visualMetrics = [] }) => {
   const rightPad = 30;
   const topPad = 12;
   const usableWidth = width - leftPad - rightPad;
-  const height = topPad * 2 + visualMetrics.length * (barHeight + gap);
+  const height = topPad * 2 + filtered.length * (barHeight + gap);
 
   return (
     <svg
@@ -21,7 +27,7 @@ const AssessmentChart = ({ visualMetrics = [] }) => {
       role="img"
       aria-label="Report quality metrics chart"
     >
-      {visualMetrics.map((metric, index) => {
+      {filtered.map((metric, index) => {
         const y = topPad + index * (barHeight + gap);
         const safeValue = Math.max(0, Math.min(100, Number(metric.value) || 0));
         const barWidth = (safeValue / 100) * usableWidth;
@@ -67,97 +73,91 @@ const SummaryCard = ({ evaluation }) => {
     return null;
   }
 
+  const sectionHeader = {
+    marginTop: 16,
+    borderBottom: "1px solid rgba(148, 163, 184, 0.25)",
+    paddingBottom: "10px",
+    color: "#0f172a",
+    letterSpacing: "0.01em",
+  };
+
   const findings = Array.isArray(evaluation.key_findings)
-    ? evaluation.key_findings
+    ? evaluation.key_findings.filter((f) => String(f || "").trim())
     : [];
-  const tableColumns = evaluation.table_data?.columns || [];
-  const tableRows = evaluation.table_data?.rows || [];
+  const tableColumns = Array.isArray(evaluation.table_data?.columns)
+    ? evaluation.table_data.columns
+    : [];
+  const tableRows = Array.isArray(evaluation.table_data?.rows)
+    ? evaluation.table_data.rows
+    : [];
   const assessment = evaluation.report_assessment || {};
   const strengths = Array.isArray(assessment.strengths)
-    ? assessment.strengths
+    ? assessment.strengths.filter((s) => String(s || "").trim())
     : [];
   const weaknesses = Array.isArray(assessment.weaknesses)
-    ? assessment.weaknesses
+    ? assessment.weaknesses.filter((s) => String(s || "").trim())
     : [];
   const visualMetrics = Array.isArray(assessment.visual_metrics)
     ? assessment.visual_metrics
     : [];
   const plotImage = assessment.plot_image_base64 || "";
+  const numericPlot = assessment.numeric_plot_base64 || "";
+  const numericSignals = assessment.numeric_signals || {};
 
   return (
-    <div
-      style={{
-        background: "#ffffff",
-        padding: "20px",
-        borderRadius: "8px",
-        border: "1px solid #dee2e6",
-        boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
-      }}
-    >
-      <h3
-        style={{
-          marginTop: 0,
-          borderBottom: "1px solid #eee",
-          paddingBottom: "10px",
-        }}
-      >
-        Document Brief
-      </h3>
-      <p style={{ lineHeight: "1.6", marginBottom: "16px" }}>
-        {evaluation.summary || "No summary available."}
-      </p>
-
-      <h3
-        style={{
-          marginTop: 0,
-          borderBottom: "1px solid #eee",
-          paddingBottom: "10px",
-        }}
-      >
-        Key Findings
-      </h3>
-      <ul
-        style={{ lineHeight: "1.6", paddingLeft: "20px", marginBottom: "16px" }}
-      >
-        {findings.map((finding, index) => (
-          <li key={`${finding}-${index}`} style={{ marginBottom: "8px" }}>
-            {finding}
-          </li>
-        ))}
-      </ul>
-
-      {visualMetrics.length > 0 && (
+    <div>
+      {findings.length > 0 && (
         <>
-          <h3
+          <h3 style={{ ...sectionHeader, marginTop: 0 }}>Key Findings</h3>
+          <ul style={{ lineHeight: "1.75", paddingLeft: "20px", margin: "0 0 10px 0", color: "#0f172a" }}>
+            {findings.map((finding, index) => (
+              <li key={`${finding}-${index}`} style={{ marginBottom: "8px", color: "#334155" }}>
+                {finding}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {numericPlot && (
+        <div style={{ marginTop: 14 }}>
+          <h3 style={{ ...sectionHeader, marginTop: 0 }}>Numeric Signals (non-zero)</h3>
+          <img
+            src={numericPlot}
+            alt="Numeric signals bar chart"
             style={{
-              marginTop: 0,
-              borderBottom: "1px solid #eee",
-              paddingBottom: "10px",
+              width: "100%",
+              maxWidth: "820px",
+              border: "1px solid rgba(148, 163, 184, 0.35)",
+              borderRadius: "12px",
+              background: "#fff",
             }}
-          >
-            Report Quality Visual
-          </h3>
-          <p style={{ margin: "0 0 10px 0", color: "#334155" }}>
-            Overall Score:{" "}
-            <strong>
-              {Number(assessment.overall_score || 0).toFixed(1)} / 100
-            </strong>
-          </p>
+          />
+          {numericSignals && Object.keys(numericSignals).length > 0 && (
+            <p style={{ margin: "10px 0 0 0", fontSize: 12, color: "#64748b" }}>
+              Plotted: {Object.keys(numericSignals).slice(0, 12).join(", ")}
+            </p>
+          )}
+        </div>
+      )}
+
+      {Array.isArray(visualMetrics) && visualMetrics.length > 0 && (
+        <>
+          <h3 style={sectionHeader}>Report Metrics (extracted)</h3>
           <AssessmentChart visualMetrics={visualMetrics} />
 
           {plotImage && (
-            <div style={{ marginTop: "14px" }}>
-              <h4 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
-                Generated Plot (Matplotlib)
-              </h4>
+            <div style={{ marginTop: 14 }}>
+              <h4 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>Generated Plot</h4>
               <img
                 src={plotImage}
                 alt="Report metrics plot"
                 style={{
                   width: "100%",
-                  maxWidth: "760px",
-                  border: "1px solid #e2e8f0",
-                  borderRadius: "8px",
+                  maxWidth: "820px",
+                  border: "1px solid rgba(148, 163, 184, 0.35)",
+                  borderRadius: "12px",
+                  background: "#fff",
                 }}
               />
             </div>
@@ -167,79 +167,52 @@ const SummaryCard = ({ evaluation }) => {
 
       {(strengths.length > 0 || weaknesses.length > 0) && (
         <>
-          <h3
-            style={{
-              marginTop: "18px",
-              borderBottom: "1px solid #eee",
-              paddingBottom: "10px",
-            }}
-          >
-            Strengths and Weaknesses
-          </h3>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "14px",
-            }}
-          >
-            <div
-              style={{
-                background: "#ecfdf3",
-                border: "1px solid #bbf7d0",
-                borderRadius: "8px",
-                padding: "12px",
-              }}
-            >
-              <h4 style={{ margin: "0 0 8px 0", color: "#166534" }}>
-                Strengths
-              </h4>
-              <ul style={{ margin: 0, paddingLeft: "20px", lineHeight: "1.5" }}>
-                {(strengths.length
-                  ? strengths
-                  : ["No major strengths were automatically detected."]
-                ).map((item, idx) => (
-                  <li key={`strength-${idx}`}>{item}</li>
-                ))}
-              </ul>
-            </div>
-            <div
-              style={{
-                background: "#fef2f2",
-                border: "1px solid #fecaca",
-                borderRadius: "8px",
-                padding: "12px",
-              }}
-            >
-              <h4 style={{ margin: "0 0 8px 0", color: "#991b1b" }}>
-                Weaknesses
-              </h4>
-              <ul style={{ margin: 0, paddingLeft: "20px", lineHeight: "1.5" }}>
-                {(weaknesses.length
-                  ? weaknesses
-                  : ["No major weaknesses were automatically detected."]
-                ).map((item, idx) => (
-                  <li key={`weakness-${idx}`}>{item}</li>
-                ))}
-              </ul>
-            </div>
+          <h3 style={sectionHeader}>Strengths and Weaknesses</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+            {strengths.length > 0 && (
+              <div
+                style={{
+                  background: "rgba(236, 253, 243, 0.85)",
+                  border: "1px solid rgba(34, 197, 94, 0.25)",
+                  borderRadius: "12px",
+                  padding: "12px",
+                }}
+              >
+                <h4 style={{ margin: "0 0 8px 0", color: "#166534" }}>Strengths</h4>
+                <ul style={{ margin: 0, paddingLeft: "20px", lineHeight: "1.65", color: "#0f172a" }}>
+                  {strengths.map((item, idx) => (
+                    <li key={`strength-${idx}`} style={{ color: "#14532d" }}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {weaknesses.length > 0 && (
+              <div
+                style={{
+                  background: "rgba(254, 242, 242, 0.85)",
+                  border: "1px solid rgba(239, 68, 68, 0.22)",
+                  borderRadius: "12px",
+                  padding: "12px",
+                }}
+              >
+                <h4 style={{ margin: "0 0 8px 0", color: "#991b1b" }}>Weaknesses</h4>
+                <ul style={{ margin: 0, paddingLeft: "20px", lineHeight: "1.65" }}>
+                  {weaknesses.map((item, idx) => (
+                    <li key={`weakness-${idx}`} style={{ color: "#7f1d1d" }}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </>
       )}
 
-      {tableColumns.length > 0 && (
+      {tableColumns.length > 0 && tableRows.length > 0 && (
         <>
-          <h3
-            style={{
-              marginTop: 0,
-              borderBottom: "1px solid #eee",
-              paddingBottom: "10px",
-            }}
-          >
-            Extracted Table
-          </h3>
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <h3 style={sectionHeader}>Extracted Table</h3>
+          <div style={{ overflowX: "auto", border: "1px solid rgba(148, 163, 184, 0.30)", borderRadius: 12 }}>
+            <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, background: "rgba(255,255,255,0.9)" }}>
               <thead>
                 <tr>
                   {tableColumns.map((column, idx) => (
@@ -247,8 +220,12 @@ const SummaryCard = ({ evaluation }) => {
                       key={`${column}-${idx}`}
                       style={{
                         textAlign: "left",
-                        borderBottom: "1px solid #ddd",
-                        padding: "8px",
+                        borderBottom: "1px solid rgba(148, 163, 184, 0.30)",
+                        padding: "10px 12px",
+                        background: "rgba(241, 245, 249, 0.9)",
+                        color: "#0f172a",
+                        fontSize: 13,
+                        fontWeight: 800,
                       }}
                     >
                       {column}
@@ -263,11 +240,14 @@ const SummaryCard = ({ evaluation }) => {
                       <td
                         key={`cell-${rowIndex}-${cellIndex}`}
                         style={{
-                          borderBottom: "1px solid #f2f2f2",
-                          padding: "8px",
+                          padding: "10px 12px",
+                          borderBottom: "1px solid rgba(226, 232, 240, 0.9)",
+                          color: "#334155",
+                          fontSize: "14px",
+                          verticalAlign: "top",
                         }}
                       >
-                        {cell}
+                        {String(cell ?? "").trim()}
                       </td>
                     ))}
                   </tr>

@@ -5,13 +5,12 @@ const Dashboard = () => {
 	return (
 		<main className="page-shell">
 			<header className="hero-card">
-				<p className="eyebrow">AI Evaluator</p>
-				<h1>Upload Reports, Get Briefs, Tables, Flowcharts, and Authenticity Metrics</h1>
+				<p className="eyebrow" style={{ margin: "10px 0 0 0", fontSize: "50px" }}>
+					AI Evaluator
+				</p>
 				<p className="hero-copy">
-					This dashboard analyzes uploaded report PDFs, generates a concise summary,
-					extracts structured table data, builds a Mermaid flowchart,
-					estimates plagiarism and AI-generated likelihood,
-					and verifies factual claims through API-ready endpoints.
+					This dashboard analyzes uploaded report PDFs,extracts structured data,estimates plagiarism and AI-generated likelihood,
+					and verifies factual claims.
 				</p>
 			</header>
 

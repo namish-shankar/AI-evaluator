@@ -17,9 +17,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include our upload router
-app.include_router(upload.router)
+# Primary API routes mounted under /api (evaluate router already has prefix="/api")
 app.include_router(evaluate.router)
+
+# Keep upload router for backward compatibility; consider removing once frontend is migrated.
+app.include_router(upload.router)
 
 @app.get("/")
 def root():

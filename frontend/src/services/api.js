@@ -7,7 +7,8 @@ export const uploadDocument = async (file) => {
     formData.append('file', file);
 
     try {
-        const response = await axios.post(`${API_BASE_URL}/api/upload`, formData, {
+        // Primary backend entrypoint
+        const response = await axios.post(`${API_BASE_URL}/api/evaluate`, formData, {
             headers: {
                 'Content-Type': 'multipart/form-data',
             },

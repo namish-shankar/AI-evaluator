@@ -9,3 +9,7 @@ transformers
 torch
 ddgs
 matplotlib
+duckduckgo-search
+textstat
+vaderSentiment
+sentence-transformers

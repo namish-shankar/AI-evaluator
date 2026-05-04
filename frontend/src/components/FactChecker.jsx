@@ -6,42 +6,24 @@ const FactChecker = ({ claims }) => {
   const getStatusStyle = (status) => {
     switch (status) {
       case "Verified":
-        return { bg: "#e8f5e9", text: "#2e7d32", border: "#c8e6c9" };
+        return { bg: "rgba(236, 253, 243, 0.75)", text: "#166534", border: "rgba(34, 197, 94, 0.28)" };
       case "Contradicted":
-        return { bg: "#ffebee", text: "#c62828", border: "#ffcdd2" };
-      default: // Unverified or Error
-        return { bg: "#fff3e0", text: "#ef6c00", border: "#ffe0b2" };
+        return { bg: "rgba(254, 242, 242, 0.75)", text: "#991b1b", border: "rgba(239, 68, 68, 0.24)" };
+      default:
+        return { bg: "rgba(255, 247, 237, 0.75)", text: "#b45309", border: "rgba(245, 158, 11, 0.25)" };
     }
   };
 
   return (
-    <div
-      style={{
-        background: "#ffffff",
-        padding: "20px",
-        borderRadius: "8px",
-        border: "1px solid #dee2e6",
-        boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
-      }}
-    >
-      <h3
-        style={{
-          marginTop: 0,
-          borderBottom: "1px solid #eee",
-          paddingBottom: "10px",
-        }}
-      >
-        Automated Fact-Check
-      </h3>
+    <div>
+      <div style={{ borderBottom: "1px solid rgba(148, 163, 184, 0.25)", paddingBottom: "10px", marginBottom: "15px" }}>
+        <h3 style={{ margin: 0, color: "#0f172a" }}>Fact Verification (technical claims)</h3>
+        <p style={{ margin: "6px 0 0 0", fontSize: "12.5px", color: "#64748b", lineHeight: 1.45 }}>
+          Focuses on methodology, models, metrics, and system design (ignores names/dates).
+        </p>
+      </div>
 
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "15px",
-          marginTop: "15px",
-        }}
-      >
+      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
         {claims.map((item, index) => {
           const styles = getStatusStyle(item.status);
 
@@ -49,50 +31,37 @@ const FactChecker = ({ claims }) => {
             <div
               key={index}
               style={{
-                padding: "15px",
-                borderRadius: "6px",
+                padding: "14px",
+                borderRadius: "12px",
                 backgroundColor: styles.bg,
                 border: `1px solid ${styles.border}`,
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  marginBottom: "8px",
-                }}
-              >
-                <strong style={{ fontSize: "15px", flex: 1 }}>
-                  "{item.claim}"
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                <strong style={{ fontSize: "14.5px", flex: 1, color: "#0f172a", lineHeight: 1.45 }}>
+                  “{item.claim}”
                 </strong>
                 <span
                   style={{
-                    marginLeft: "15px",
-                    padding: "4px 8px",
-                    borderRadius: "12px",
+                    padding: "5px 10px",
+                    borderRadius: "999px",
                     fontSize: "12px",
-                    fontWeight: "bold",
+                    fontWeight: 900,
                     backgroundColor: styles.text,
                     color: "white",
+                    whiteSpace: "nowrap",
+                    boxShadow: "0 10px 18px rgba(2, 6, 23, 0.08)",
                   }}
                 >
                   {item.status}
                 </span>
               </div>
-              <p style={{ margin: 0, fontSize: "14px", color: "#555" }}>
-                <strong>AI Analysis:</strong> {item.reason}
-              </p>
+
               {item.source_context && (
-                <p
-                  style={{
-                    margin: "8px 0 0 0",
-                    fontSize: "13px",
-                    color: "#666",
-                  }}
-                >
-                  <strong>Online Source Summary:</strong> {item.source_context}
-                </p>
+                <div style={{ marginTop: 10, fontSize: 13, color: "#475569", lineHeight: 1.5 }}>
+                  <div style={{ fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>Evidence</div>
+                  <div style={{ whiteSpace: "pre-wrap" }}>{item.source_context}</div>
+                </div>
               )}
             </div>
           );
